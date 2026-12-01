@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2347c5">
+<title>Tarjim: English and Arabic</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--bg:#f2f4fb;--card:#fff;--ink:#14213d;--mute:#5a6580;--acc:#2347c5;--on:#fff;--gold:#f2a900;--line:#d9deee;--soft:#e8ecf9;--ok:#1b7f4b;--bad:#b3261e;color-scheme:light}
+:root[data-theme="dark"]{--bg:#0e1424;--card:#182038;--ink:#eaeefb;--mute:#9aa6c6;--acc:#86a2ff;--on:#0b1230;--line:#2a3558;--soft:#222c4b;--ok:#6fd7a0;--bad:#ff9a92;color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1424;--card:#182038;--ink:#eaeefb;--mute:#9aa6c6;--acc:#86a2ff;--on:#0b1230;--line:#2a3558;--soft:#222c4b;--ok:#6fd7a0;--bad:#ff9a92;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Naskh Arabic","Geeza Pro",Tahoma,sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:38rem;margin:auto;padding:calc(.8rem + env(safe-area-inset-top)) 1rem calc(6rem + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:.7rem;margin-bottom:1rem}
+.logo{width:2.6rem;height:2.6rem;border-radius:14px;background:var(--acc);color:var(--on);display:grid;place-items:center;font-size:1.35rem;font-weight:700;border-bottom:4px solid var(--gold)}
+header h1{font-size:1.25rem;margin:0;line-height:1.1}header small{color:var(--mute);display:block;font-size:.78rem}
+.pill{margin-left:auto;font-size:.8rem;padding:.2rem .65rem .2rem .5rem;border-radius:99px;background:var(--soft);color:var(--ok);display:flex;align-items:center;gap:.35rem}
+.pill:before{content:"";width:.5rem;height:.5rem;border-radius:50%;background:currentColor}
+.pill.off{color:var(--bad)}
+button,input,select,textarea{font:inherit;color:var(--ink)}
+button{cursor:pointer;border:0;background:var(--soft);border-radius:12px;padding:.6rem 1rem;min-height:2.75rem}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.go{background:var(--acc);color:var(--on);font-weight:600;width:100%;margin:1rem 0 .2rem;font-size:1.05rem}
+.ic{width:2.75rem;padding:0;display:grid;place-items:center;background:transparent}
+.ic svg,nav svg,.swap svg{width:1.35rem;height:1.35rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:.8rem 1rem}
+.src{padding-bottom:1.9rem}.dst{padding-top:2.1rem;background:var(--soft);border-color:transparent}
+.bar{display:flex;align-items:center;justify-content:space-between;color:var(--mute);font-size:.9rem;font-weight:600}
+textarea{width:100%;border:0;background:transparent;resize:none;min-height:5.5rem;font-size:1.3rem;padding:.3rem 0}
+textarea::placeholder{color:var(--mute);opacity:.7}textarea:focus-visible{outline:0}
+.swap{display:grid;place-items:center;width:2.9rem;height:2.9rem;padding:0;margin:-1.45rem auto;position:relative;z-index:1;border-radius:50%;background:var(--gold);color:#2a1d00;border:4px solid var(--bg)}
+#out{font-size:1.9rem;line-height:1.5;min-height:3.4rem;word-break:break-word}
+#out:empty:before{content:attr(data-ph);color:var(--mute);font-size:1rem}
+#note{display:block;color:var(--mute);margin-top:.3rem}
+.chips{display:flex;gap:.5rem;overflow-x:auto;padding:.2rem 0 .6rem;scrollbar-width:none}.chips:empty{display:none}
+.chips button{white-space:nowrap;background:var(--card);border:1px solid var(--line);border-radius:99px;min-height:2.4rem;padding:.3rem .9rem}
+h2{font-size:1.05rem;margin:1.2rem 0 .4rem}
+.field{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:.7rem .85rem;margin:.25rem 0;min-height:2.9rem}
+.search{display:flex;gap:.5rem}.search .field{flex:1}.search select{flex:0 0 42%}
+small.cnt,.msg{color:var(--mute);font-size:.85rem;display:block;margin:.3rem .2rem}
+.item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:.75rem .9rem;margin:.55rem 0}
+.item .w{display:flex;justify-content:space-between;gap:.8rem;align-items:center}
+.entry{display:flex;flex-direction:column;min-width:0}.entry .ar{font-size:1.35rem;line-height:1.5}.entry small{color:var(--mute)}
+.item .w button{min-height:2.2rem;padding:.2rem .7rem;font-size:.85rem;background:transparent;color:var(--mute);border:1px solid var(--line)}
+.badge{margin-left:.6rem;font-size:.75rem;padding:.1rem .6rem;border-radius:99px;background:var(--soft);color:var(--acc);font-weight:600}
+.item video,.item iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;margin:.5rem 0;background:#000}
+.item p{margin:.25rem 0}.item a{color:var(--acc)}
+.item button.go{margin:.5rem 0;width:auto}
+details{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:.9rem 0;padding:0 1rem}
+summary{cursor:pointer;font-weight:600;padding:.85rem 0;min-height:2.75rem}
+details[open] summary{border-bottom:1px solid var(--line);margin-bottom:.6rem}
+details .go{margin:.6rem 0 .3rem}details>.row{display:flex;gap:.5rem;margin:.5rem 0}
+details label{display:block;color:var(--mute);font-size:.9rem;margin:.6rem 0}
+details input[type=file]{width:100%;margin-top:.3rem}
+.empty{text-align:center;color:var(--mute);padding:1.6rem 1rem;border:1px dashed var(--line);border-radius:16px}
+section{display:none}section.show{display:block}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(.7rem + env(safe-area-inset-bottom));width:min(calc(100% - 1.6rem),26rem);display:flex;gap:.3rem;padding:.35rem;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 8px 24px rgba(20,33,61,.18);z-index:5}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:.1rem;background:transparent;font-size:.78rem;padding:.4rem;border-radius:16px;color:var(--mute)}
+nav button.on{background:var(--acc);color:var(--on)}
+.sub{display:flex;gap:.4rem;background:var(--soft);padding:.3rem;border-radius:14px;margin-bottom:.8rem}
+.sub button{flex:1;background:transparent;border-radius:11px;min-height:2.5rem}
+.sub button.on{background:var(--card);font-weight:600;box-shadow:0 1px 3px rgba(20,33,61,.15)}
+.hide{display:none!important}
+.player{aspect-ratio:16/9;background:#0b1230;border-radius:16px;overflow:hidden;display:grid;place-items:center;color:#9aa6c6;text-align:center;padding:1rem;position:sticky;top:calc(.5rem + env(safe-area-inset-top));z-index:3}
+.player:empty:before{content:attr(data-ph)}.player:not(:empty){padding:0}
+.player iframe{width:100%;height:100%;border:0}
+.chk{display:flex;gap:.6rem;align-items:center;margin:.7rem 0}.chk input{width:1.3rem;height:1.3rem}
+.item .row{display:flex;gap:1rem;align-items:center;margin:.5rem 0}.item .row .go{width:auto;margin:0;padding:.5rem 1.2rem}
+.rec{display:flex;align-items:center;gap:.8rem;margin:.6rem 0}
+#rbtn{background:var(--soft)}#rbtn.live{background:var(--bad);color:#fff}
+audio{width:100%;margin:.4rem 0}
+.item p.ln{display:flex;justify-content:space-between;align-items:center;gap:.6rem}
+.item p.ln button{flex:none;min-height:2.2rem;padding:.2rem .7rem;font-size:.85rem}
+.voicebar{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin:0 0 .6rem;font-weight:600}
+.seg{display:flex;gap:.3rem;background:var(--soft);padding:.25rem;border-radius:14px}
+.seg button{background:transparent;border-radius:11px;min-height:2.3rem;padding:.2rem 1rem}
+.seg button.on{background:var(--acc);color:var(--on);font-weight:600}
+.vset{margin:.4rem 0 1rem}.vset input[type=range]{width:100%}
+.row2{display:flex;gap:.5rem;margin:.6rem 0}.row2 button{flex:1}
+.hear{display:flex;gap:.5rem;margin-top:.5rem}
+.hear button{min-height:2.2rem;padding:.2rem .8rem;font-size:.85rem;background:var(--soft);color:var(--acc);font-weight:600}
+</style></head><body><main>
+<header><div class="logo" aria-hidden="true">ت</div><div><h1>Tarjim</h1><small id="store">English and Arabic</small></div><span class="pill" id="status">Online</span><button class="ic" id="shareapp" aria-label="Share this app"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg></button></header>
+<div class="voicebar" role="group" aria-label="Speaking voice"><span>Speaking voice</span>
+<div class="seg"><button data-g="female" class="on">Female</button><button data-g="male">Male</button></div></div>
+<small class="msg" id="vmsg" role="status" style="margin:-.2rem 0 .4rem"></small>
+<details class="vset"><summary>Voice settings</summary>
+<label>Speed<input type="range" id="vrate" min="0.5" max="1.3" step="0.1" value="0.9"></label>
+<label>English voice<select class="field" id="vedit"></select></label>
+<label>Arabic voice<select class="field" id="vadit"></select></label>
+<div class="row2"><button id="vten">Test English</button><button id="vtar">Test Arabic</button></div></details>
+
+<section id="tr" class="show">
+<div class="pane src"><div class="bar"><span id="fromL">English</span><span><button class="ic" id="sayin" aria-label="Listen to the text you typed"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zM17 8a5 5 0 010 8"/></svg></button><button class="ic" id="clr" aria-label="Clear text"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></div>
+<textarea id="q" dir="auto" aria-label="Text to translate" placeholder="Type English text"></textarea></div>
+<button class="swap" id="swap" aria-label="Swap languages"><svg viewBox="0 0 24 24"><path d="M7 4v14M3 14l4 4 4-4M17 20V6M13 10l4-4 4 4"/></svg></button>
+<div class="pane dst"><div class="bar"><span id="toL">Arabic</span><span>
+<button class="ic" id="say" aria-label="Listen"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zM17 8a5 5 0 010 8"/></svg></button>
+<button class="ic" id="copy" aria-label="Copy translation"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/></svg></button>
+<button class="ic" id="save" aria-label="Save to library"><svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z"/></svg></button>
+<button class="ic" id="sharetr" aria-label="Share translation"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg></button></span></div>
+<div id="out" dir="auto" aria-live="polite" data-ph="Your translation appears here"></div><small id="note"></small></div>
+<button class="go" id="go">Translate</button>
+<h2>Try a phrase</h2><div class="chips" id="chips"></div>
+</section>
+
+<section id="lib">
+<div class="search"><input class="field" id="lq" type="search" placeholder="Search English or Arabic" dir="auto"><select class="field" id="lc" aria-label="Category"></select></div>
+<small class="cnt" id="lcount"></small>
+<div id="llist"></div>
+<details><summary>Add a word or phrase</summary>
+<input class="field" id="ae" placeholder="English"><input class="field" id="aa" placeholder="Arabic" dir="auto"><input class="field" id="ap" placeholder="Pronunciation (optional)"><input class="field" id="ac" placeholder="Category (optional)">
+<button class="go" id="add">Add to library</button></details>
+<details><summary>Import and export</summary>
+<label>Import a CSV file (english, arabic, pronunciation, category)<input type="file" id="file" accept=".csv,.txt"></label>
+<div class="row2"><button id="exp">Export CSV</button><button id="bk">Backup</button></div>
+<label>Restore a backup file<input type="file" id="rst" accept=".json"></label>
+<small class="msg">A backup keeps your words, scripts and YouTube links. Recordings and uploaded videos are not included.</small>
+<div class="row2"><button id="dlapp">Download the app</button></div><small class="msg" id="lmsg"></small></details>
+</section>
+
+<section id="les">
+<div class="sub"><button data-s="conv" class="on">Conversations</button><button data-s="yt">YouTube</button></div>
+
+<div id="convp">
+<div id="lessons"></div>
+<details><summary>Add a conversation or tutorial</summary>
+<input class="field" id="lt" placeholder="Title">
+<select class="field" id="lk"><option>Conversation</option><option>Tutorial</option></select>
+<textarea class="field" id="ltx" dir="auto" placeholder="Script or notes (optional). One line each, for example: Hello | مرحبا" style="min-height:6rem;font-size:1rem"></textarea>
+<label>Video file (optional)<input type="file" id="lv" accept="video/*"></label>
+<div class="rec"><button id="rbtn" type="button">● Record your voice</button><span id="rtime" aria-live="polite"></span></div>
+<audio id="rprev" class="hide" controls></audio>
+<label>Or choose an audio file<input type="file" id="la" accept="audio/*"></label>
+<button class="go" id="lsave">Save conversation</button><small class="msg" id="lsmsg"></small></details>
+</div>
+
+<div id="ytp" class="hide">
+<div class="player" id="yplayer" data-ph="Choose a video below to play it here"></div>
+<small class="cnt" id="ynow"></small>
+<label class="chk"><input type="checkbox" id="ynext" checked> Keep playing the next videos automatically</label>
+<button class="go" id="yall">▶ Play all</button><small class="msg" id="ymsg"></small>
+<div id="ylist"></div>
+<details><summary>Add a YouTube video</summary>
+<input class="field" id="ytitle" placeholder="Title">
+<input class="field" id="ylink" placeholder="YouTube link" inputmode="url">
+<textarea class="field" id="ynote" placeholder="Notes (optional)" style="min-height:4rem;font-size:1rem"></textarea>
+<button class="go" id="ysave">Save video</button><small class="msg" id="ysmsg"></small></details>
+</div>
+</section>
+
+<nav aria-label="Sections">
+<button data-t="tr" class="on"><svg viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 5c1 4 3 7 6 9M12 5c-1 4-3 7-7 9M13 20l4-9 4 9M14.5 17h5"/></svg>Translate</button>
+<button data-t="lib"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11"/></svg>Library</button>
+<button data-t="les"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></svg>Lessons</button>
+</nav>
+</main><script src="seed.js"></script><script src="app.js"></script></body></html>
