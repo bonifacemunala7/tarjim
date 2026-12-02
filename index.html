@@ -79,18 +79,43 @@ audio{width:100%;margin:.4rem 0}
 .row2{display:flex;gap:.5rem;margin:.6rem 0}.row2 button{flex:1}
 .hear{display:flex;gap:.5rem;margin-top:.5rem}
 .hear button{min-height:2.2rem;padding:.2rem .8rem;font-size:.85rem;background:var(--soft);color:var(--acc);font-weight:600}
+.meter{height:.6rem;background:var(--soft);border-radius:99px;overflow:hidden;margin:.6rem 0}.meter span{display:block;height:100%;width:0;background:var(--acc)}
+main{padding-left:calc(1rem + env(safe-area-inset-left));padding-right:calc(1rem + env(safe-area-inset-right))}
+.item small{display:block;color:var(--mute)}
+@media(min-width:760px){
+main{max-width:56rem}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;position:relative}
+.tgrid .pane{min-height:15rem}
+.swap{position:absolute;left:50%;top:50%;margin:0;transform:translate(-50%,-50%)}
+.src{padding:1rem 2.2rem 1rem 1rem}.dst{padding:1rem 1rem 1rem 2.2rem}
+#llist,#lessons,#ylist{display:grid;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr));gap:.7rem}
+#llist .item,#lessons .item,#ylist .item{margin:0}
+#lessons.empty,#ylist.empty{display:block}
+.chips{flex-wrap:wrap;overflow:visible}
+}
+@media(min-width:900px){
+html{font-size:112%}
+main{display:flex;flex-direction:column;padding-bottom:2rem}
+main>header{order:-2}
+main>nav{order:-1;position:static;transform:none;width:min(100%,28rem);margin:0 auto 1rem;box-shadow:none}
+}
+@media(min-width:1100px){
+main{max-width:74rem}
+#ytp{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:1.4rem;align-items:start}
+.yleft{position:sticky;top:calc(.5rem + env(safe-area-inset-top))}.yleft .player{position:static}
+#ylist{grid-template-columns:1fr}
+}
+@media(max-height:520px){.player{position:static;max-height:70vh}main{padding-bottom:5.5rem}}
+.bar>span:last-child{display:flex;align-items:center}
+.settings{margin-top:1.4rem}
 </style></head><body><main>
 <header><div class="logo" aria-hidden="true">ت</div><div><h1>Tarjim</h1><small id="store">English and Arabic</small></div><span class="pill" id="status">Online</span><button class="ic" id="shareapp" aria-label="Share this app"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg></button></header>
 <div class="voicebar" role="group" aria-label="Speaking voice"><span>Speaking voice</span>
 <div class="seg"><button data-g="female" class="on">Female</button><button data-g="male">Male</button></div></div>
 <small class="msg" id="vmsg" role="status" style="margin:-.2rem 0 .4rem"></small>
-<details class="vset"><summary>Voice settings</summary>
-<label>Speed<input type="range" id="vrate" min="0.5" max="1.3" step="0.1" value="0.9"></label>
-<label>English voice<select class="field" id="vedit"></select></label>
-<label>Arabic voice<select class="field" id="vadit"></select></label>
-<div class="row2"><button id="vten">Test English</button><button id="vtar">Test Arabic</button></div></details>
 
 <section id="tr" class="show">
+<div class="tgrid">
 <div class="pane src"><div class="bar"><span id="fromL">English</span><span><button class="ic" id="sayin" aria-label="Listen to the text you typed"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zM17 8a5 5 0 010 8"/></svg></button><button class="ic" id="clr" aria-label="Clear text"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></div>
 <textarea id="q" dir="auto" aria-label="Text to translate" placeholder="Type English text"></textarea></div>
 <button class="swap" id="swap" aria-label="Swap languages"><svg viewBox="0 0 24 24"><path d="M7 4v14M3 14l4 4 4-4M17 20V6M13 10l4-4 4 4"/></svg></button>
@@ -100,6 +125,7 @@ audio{width:100%;margin:.4rem 0}
 <button class="ic" id="save" aria-label="Save to library"><svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z"/></svg></button>
 <button class="ic" id="sharetr" aria-label="Share translation"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg></button></span></div>
 <div id="out" dir="auto" aria-live="polite" data-ph="Your translation appears here"></div><small id="note"></small></div>
+</div>
 <button class="go" id="go">Translate</button>
 <h2>Try a phrase</h2><div class="chips" id="chips"></div>
 </section>
@@ -136,10 +162,13 @@ audio{width:100%;margin:.4rem 0}
 </div>
 
 <div id="ytp" class="hide">
+<div class="yleft">
 <div class="player" id="yplayer" data-ph="Choose a video below to play it here"></div>
 <small class="cnt" id="ynow"></small>
 <label class="chk"><input type="checkbox" id="ynext" checked> Keep playing the next videos automatically</label>
 <button class="go" id="yall">▶ Play all</button><small class="msg" id="ymsg"></small>
+</div>
+<div class="yright">
 <div id="ylist"></div>
 <details><summary>Add a YouTube video</summary>
 <input class="field" id="ytitle" placeholder="Title">
@@ -147,8 +176,21 @@ audio{width:100%;margin:.4rem 0}
 <textarea class="field" id="ynote" placeholder="Notes (optional)" style="min-height:4rem;font-size:1rem"></textarea>
 <button class="go" id="ysave">Save video</button><small class="msg" id="ysmsg"></small></details>
 </div>
+</div>
 </section>
 
+<div class="settings">
+<details class="vset"><summary>Voice settings</summary>
+<label>Speed<input type="range" id="vrate" min="0.5" max="1.3" step="0.1" value="0.9"></label>
+<label>English voice<select class="field" id="vedit"></select></label>
+<label>Arabic voice<select class="field" id="vadit"></select></label>
+<div class="row2"><button id="vten">Test English</button><button id="vtar">Test Arabic</button></div></details>
+<details class="vset" id="stor"><summary>Storage and library</summary>
+<div class="meter" aria-hidden="true"><span id="mbar"></span></div>
+<small class="msg" id="mtxt"></small>
+<div class="row2"><button id="persist">Keep my data safe</button></div><small class="msg" id="pmsg"></small>
+<label class="chk"><input type="checkbox" id="auto" checked> Add new searches to the library automatically</label></details>
+</div>
 <nav aria-label="Sections">
 <button data-t="tr" class="on"><svg viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 5c1 4 3 7 6 9M12 5c-1 4-3 7-7 9M13 20l4-9 4 9M14.5 17h5"/></svg>Translate</button>
 <button data-t="lib"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11"/></svg>Library</button>

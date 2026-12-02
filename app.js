@@ -15,15 +15,23 @@ async function loadWords(){
  for(const w of W){w.k=norm(w.en)+' '+norm(w.ar)+' '+norm(w.pr||'');
   if(!IDX.en.has(norm(w.en)))IDX.en.set(norm(w.en),w);
   if(!IDX.ar.has(norm(w.ar)))IDX.ar.set(norm(w.ar),w)}
- const cats=[...new Set(W.map(w=>w.cat).filter(Boolean))].sort();
+ buildPron();const cats=[...new Set(W.map(w=>w.cat).filter(Boolean))].sort();
  $('lc').replaceChildren(...['All categories',...cats].map((c,i)=>{const o=document.createElement('option');o.value=i?c:'';o.textContent=c;return o}));
  renderLib();storage();chips();
 }
-async function storage(){try{const e=await navigator.storage.estimate();$('store').textContent=W.length+' words saved, '+(e.usage/1048576).toFixed(1)+' MB used'}catch{$('store').textContent=W.length+' words saved'}}
+const fmt=n=>n>=1073741824?(n/1073741824).toFixed(1)+' GB':(n/1048576).toFixed(n>=104857600?0:1)+' MB';
+async function storage(){
+ let txt=W.length+' words saved';
+ try{const e=await navigator.storage.estimate();txt+=', '+fmt(e.usage)+' used';
+  $('mbar').style.width=Math.min(100,e.usage/e.quota*100)+'%';
+  const per=navigator.storage.persisted?await navigator.storage.persisted():false;
+  $('mtxt').textContent=fmt(e.usage)+' used of about '+fmt(e.quota)+' that this browser lets the app use on this device. '+(per?'Your data is protected from automatic clean-up.':'Your browser may clear this data if the device runs low on space.')}
+ catch{$('mtxt').textContent='This browser does not report storage space.'}
+ $('store').textContent=txt}
 
 function offline(text){
  const m=IDX[from],t=norm(text),hit=m.get(t),to=from==='en'?'ar':'en';
- if(hit)return{text:hit[to],note:'Offline match. '+(hit.pr&&to==='ar'?'Say: '+hit.pr:''),exact:true};
+ if(hit)return{text:hit[to],note:'Offline match. '+(hit.pr?'Say: '+hit.pr:''),exact:true};
  const w=t.split(' '),res=[];let found=0;
  for(let a=0;a<w.length;){let b=w.length,e;
   for(;b>a;b--){e=m.get(w.slice(a,b).join(' '));if(e)break}
@@ -33,28 +41,63 @@ function offline(text){
 const show=r=>{$('out').textContent=r.text;$('note').textContent=r.note};
 async function viaClaude(text,to){
  const s=window.claude&&await claude.use('sample');if(!s)throw Error('none');
- const r=await s('Translate the text between the markers from '+(to==='ar'?'English into Modern Standard Arabic':'Arabic into English')+'. Reply with only the translation: no notes, no quotation marks.\n<<<\n'+text+'\n>>>');
- const t=(r.text||'').trim();if(!t)throw Error('empty');return t}
+ const r=await s('Translate the text between the markers from '+(to==='ar'?'English into Modern Standard Arabic':'Arabic into English')+'. Reply with exactly two lines and nothing else. Line 1: the translation only, with no quotation marks. Line 2: a simple English-letter pronunciation guide for the Arabic words ('+(to==='ar'?'of your translation':'of the original text')+'), with hyphens like al-hisab.\n<<<\n'+text+'\n>>>');
+ const L=(r.text||'').split('\n').map(x=>x.trim()).filter(Boolean);
+ if(!L[0])throw Error('empty');return{text:L[0],pr:L[1]||''}}
+let PD=new Map();
+function buildPron(){PD=new Map();for(const w of W){if(!w.pr)continue;const x=norm(w.ar).split(' '),y=w.pr.split(' ');if(x.length===y.length)x.forEach((t,i)=>{if(!PD.has(t))PD.set(t,y[i])})}}
+const LT={'ب':'b','ت':'t','ث':'th','ج':'j','ح':'h','خ':'kh','د':'d','ذ':'dh','ر':'r','ز':'z','س':'s','ش':'sh','ص':'s','ض':'d','ط':'t','ظ':'z','ع':"'",'غ':'gh','ف':'f','ق':'q','ك':'k','ل':'l','م':'m','ن':'n','ه':'h','ء':"'",'ؤ':"'",'ئ':"'"};
+const SUN='تثدذرزسشصضطظلن';
+function translit1(w){
+ w=w.replace(/[\u064B-\u065F\u0670\u0640]/g,'');if(!w)return'';
+ let pre='';
+ if(w.length>3&&w.startsWith('ال')){const c=w[2];pre=SUN.includes(c)?'a'+LT[c]+'-':'al-';w=w.slice(2)}
+ else if(w.length>2&&w[0]==='و'&&!'اويى'.includes(w[1])){pre='wa-';w=w.slice(1)}
+ const cs=[...w];let out='',ins=false;
+ for(let i=0;i<cs.length;i++){const c=cs[i],n=cs[i+1],last=i===cs.length-1;
+  if(c==='آ'){out+='aa';ins=false}
+  else if(c==='ا'||c==='أ'){out+='a';ins=false}
+  else if(c==='إ'){out+='i';ins=false}
+  else if(c==='ى'){out+='a';ins=false}
+  else if(c==='ة'){out+=last?'a':'at';ins=false}
+  else if(c==='و'){out+=(i===0||n==='ا')?'w':'oo';ins=false}
+  else if(c==='ي'){out+=(i===0||n==='ا'||n==='و')?'y':'ee';ins=false}
+  else if(LT[c]!==undefined){out+=LT[c];
+   if(n&&LT[n]!==undefined&&!ins){out+='a';ins=true}else ins=false}
+  else{out+=c;ins=false}}
+ return pre+out}
+function pronounce(t){return String(t).split(/\s+/).map(tok=>{const c=tok.replace(/[.,!?؟،:;"()]/g,'');if(!c)return'';return PD.get(norm(c))||translit1(c)}).filter(Boolean).join(' ')}
+const AR=/[\u0600-\u06FF]/;
+const good=(text,out,to)=>!!out&&!/MYMEMORY|WARNING|QUERY LENGTH|INVALID/i.test(out)&&norm(out)!==norm(text)&&(to==='ar'?AR.test(out):/[A-Za-z]/.test(out)&&!AR.test(out));
+async function backfill(){
+ const need=W.filter(w=>!w.pr&&AR.test(w.ar)&&(w.cat==='Searched'||w.cat==='Saved'||!w.cat));
+ if(!need.length)return;
+ await write('words',s=>need.forEach(w=>{const{k,...r}=w;r.pr=pronounce(w.ar);s.put(r)}));
+ await loadWords()}
+async function autoAdd(text,out,pr){
+ if(!AUTO||text.length>300||IDX[from].has(norm(text)))return false;
+ try{await addWords(from==='en'?[[text,out,pr||'','Searched']]:[[out,text,pr||'','Searched']]);await loadWords();return true}catch{return false}}
 async function translate(){
  const text=$('q').value.trim(),id=++run;if(!text)return;
  const key=from+':'+norm(text),local=offline(text);
  if(local.exact)return show(local);
- if(cache[key])return show({text:cache[key],note:'Saved online translation.'});
+ if(cache[key]){const pr=pronounce(from==='en'?cache[key]:text),ad=await autoAdd(text,cache[key],pr);return show({text:cache[key],note:'Saved online translation. Say (approximate): '+pr+'.'+(ad?' Added to your library.':'')})}
  if(navigator.onLine){
   show({text:'…',note:'Translating online'});
   try{
-   const to=from==='en'?'ar':'en';let out,note='Online machine translation (MyMemory).';
+   const to=from==='en'?'ar':'en';let out,cpr='',note='Online machine translation (MyMemory).';
    try{
     if(new TextEncoder().encode(text).length>500)throw Error('long');
     const j=await(await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(text)+'&langpair='+from+'|'+to)).json();
     if(Number(j.responseStatus)!==200)throw Error('service');
-    out=j.responseData.translatedText;
+    out=j.responseData.translatedText;if(!good(text,out,to))throw Error('service');
    }catch(e1){
-    try{out=await viaClaude(text,to);note='Translated by Claude.'}catch{throw e1}
+    try{const r=await viaClaude(text,to);out=r.text;cpr=r.pr;if(!good(text,out,to))throw 0;note='Translated by Claude.'}catch{throw e1}
    }
    if(id!==run)return;
    cache[key]=out;try{localStorage.setItem('cache',JSON.stringify(cache))}catch{}
-   return show({text:out,note});
+   const pr=cpr||pronounce(to==='ar'?out:text),ad=await autoAdd(text,out,pr);
+   return show({text:out,note:note+(pr?' Say'+(cpr?'':' (approximate)')+': '+pr+'.':'')+(ad?' Added to your library.':'')});
   }catch(e){if(id!==run)return;
    return show({text:local.text,note:(e.message==='long'?'Too long for online translation; shorten it. ':'Online translation failed. ')+local.note})}
  }
@@ -119,6 +162,7 @@ async function renderLessons(){
  urls.forEach(URL.revokeObjectURL);urls=[];
  const ls=(await all('lessons')).reverse(),conv=ls.filter(l=>!l.yt);yts=ls.filter(l=>l.yt);
  $('lessons').replaceChildren(...conv.map(l=>{const d=card(l);
+  if(l.video||l.audio){const sm=document.createElement('small');sm.textContent='Stored on this device: '+fmt((l.video?l.video.size:0)+(l.audio?l.audio.size:0));d.append(sm)}
   if(l.video){const v=document.createElement('video');const u=URL.createObjectURL(l.video);urls.push(u);v.src=u;v.controls=true;v.preload='metadata';v.playsInline=true;d.append(v)}
   if(l.audio){const au=document.createElement('audio');const u=URL.createObjectURL(l.audio);urls.push(u);au.src=u;au.controls=true;au.preload='metadata';d.append(au)}
   for(const line of (l.text||'').split('\n').filter(x=>x.trim())){
@@ -155,13 +199,13 @@ $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('out').tex
 $('say').onclick=()=>speak($('out').textContent.trim(),from==='en'?'ar':'en');
 $('sayin').onclick=()=>speak($('q').value.trim(),from);
 $('save').onclick=async()=>{const a=$('q').value.trim(),b=$('out').textContent.trim();if(!a||!b||b==='…')return;
- await addWords([from==='en'?[a,b,'','Saved']:[b,a,'','Saved']]);await loadWords();$('note').textContent='Saved to your library.'};
+ await addWords([from==='en'?[a,b,pronounce(b),'Saved']:[b,a,pronounce(a),'Saved']]);await loadWords();$('note').textContent='Saved to your library.'};
 $('lq').oninput=renderLib;$('lc').onchange=renderLib;
 $('add').onclick=async()=>{const e=$('ae').value.trim(),a=$('aa').value.trim();if(!e||!a)return;
- await addWords([[e,a,$('ap').value.trim(),$('ac').value.trim()]]);['ae','aa','ap','ac'].forEach(i=>$(i).value='');loadWords()};
+ await addWords([[e,a,$('ap').value.trim()||pronounce(a),$('ac').value.trim()]]);['ae','aa','ap','ac'].forEach(i=>$(i).value='');loadWords()};
 $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;
  const rows=csv((await f.text()).replace(/^\uFEFF/,'')).filter(r=>norm(r[0])!=='english');
- try{await addWords(rows.map(r=>[r[0],r[1],r[2],r[3]]));$('lmsg').textContent=rows.length+' entries imported.'}catch{$('lmsg').textContent='Import failed: storage may be full.'}
+ try{await addWords(rows.map(r=>[r[0],r[1],r[2]||pronounce(r[1]),r[3]]));$('lmsg').textContent=rows.length+' entries imported.'}catch{$('lmsg').textContent='Import failed: storage may be full.'}
  e.target.value='';loadWords()};
 async function saveFile(name,data){
  try{const c=window.claude&&await claude.use('downloads');
@@ -199,6 +243,9 @@ $('shareapp').onclick=async()=>{const url=location.href;
  try{await navigator.clipboard.writeText(url);$('store').textContent='Link copied'}catch{}};
 if(window.claude||!/^https?:/.test(location.href))$('shareapp').classList.add('hide');
 $('lsave').onclick=async()=>{const t=$('lt').value.trim();if(!t){$('lsmsg').textContent='Please enter a title.';return}
+ const need=(($('lv').files[0]||{}).size||0)+((rblob||{}).size||0);
+ if(need){try{const e=await navigator.storage.estimate(),free=Math.max(0,e.quota-e.usage);
+  if(need>free*0.9){$('lsmsg').textContent='Not enough space: this needs '+fmt(need)+' but only about '+fmt(free)+' is available. Delete other items or free up phone storage.';return}}catch{}}
  try{await write('lessons',s=>s.add({title:t,kind:$('lk').value,text:$('ltx').value,video:$('lv').files[0]||null,audio:rblob||null,yt:null,added:Date.now()}));
   $('lt').value='';$('ltx').value='';$('lv').value='';$('la').value='';rset(null);$('rbtn').textContent='● Record your voice';$('lsmsg').textContent='Saved.';renderLessons();storage()}
  catch{$('lsmsg').textContent='Could not save: your device storage may be full.'}};
@@ -274,6 +321,10 @@ $('vedit').onchange=e=>{VS.ve=e.target.value;vsave()};$('vadit').onchange=e=>{VS
 $('vten').onclick=()=>speak('Hello, how are you today?','en');
 $('vtar').onclick=()=>speak('مرحبا، كيف حالك اليوم؟','ar');
 if(window.speechSynthesis){speechSynthesis.onvoiceschanged=fillVoices;fillVoices();setTimeout(fillVoices,1500)}
+let AUTO=true;try{AUTO=localStorage.getItem('auto')!=='0'}catch{}
+$('auto').checked=AUTO;$('auto').onchange=e=>{AUTO=e.target.checked;try{localStorage.setItem('auto',AUTO?'1':'0')}catch{}};
+$('persist').onclick=async()=>{try{const ok=await navigator.storage.persist();$('pmsg').textContent=ok?'Done. Your browser will not clear this data automatically.':'Your browser did not allow it. Adding the app to your home screen often helps.';storage()}catch{$('pmsg').textContent='This browser does not support it.'}};
+$('lv').onchange=e=>{const f=e.target.files[0];$('lsmsg').textContent=f?f.name+', '+fmt(f.size):''};
 const net=()=>{const on=navigator.onLine;$('status').textContent=on?'Online':'Offline';$('status').className='pill'+(on?'':' off')};
 addEventListener('online',net);addEventListener('offline',net);net();
 dirUI();
@@ -290,6 +341,6 @@ dirUI();
   await addWords(SEED.filter(r=>!have.has(norm(r[0])+'|'+norm(r[1]))));
   try{localStorage.setItem('seedv',SV)}catch{}
  }
- await loadWords();renderLessons();
+ await loadWords();await backfill();renderLessons();
 })();
 if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
